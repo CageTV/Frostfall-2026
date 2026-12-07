@@ -9,6 +9,7 @@
 #include "Hud.h"
 #include "ItemCard.h"
 #include "Menu.h"
+#include "OldMeters.h"
 #include "Settings.h"
 #include "SpellMonitor.h"
 
@@ -38,6 +39,8 @@ namespace
 	{
 		Hud::ShowStartupLogo();
 	}
+
+	void SetOldMeterWidgetRoot(RE::StaticFunctionTag*, std::int32_t a_meter, RE::BSFixedString a_root) { OldMeters::SetRoot(a_meter, a_root.c_str()); }
 
 	bool HudBarsActive(RE::StaticFunctionTag*)
 	{
@@ -104,6 +107,7 @@ namespace
 		a_vm->RegisterFunction("AutoStartEnabled", "FrostfallNative", AutoStartEnabled);
 		a_vm->RegisterFunction("ShowStartupLogo", "FrostfallNative", ShowStartupLogo);
 		a_vm->RegisterFunction("HudBarsActive", "FrostfallNative", HudBarsActive);
+		a_vm->RegisterFunction("SetOldMeterWidgetRoot", "FrostfallNative", SetOldMeterWidgetRoot);
 		a_vm->RegisterFunction("GetPlayerWaterDepth", "FrostfallNative", GetPlayerWaterDepth);
 		a_vm->RegisterFunction("GetCampSpot", "FrostfallNative", GetCampSpot);
 		return true;
@@ -119,6 +123,10 @@ namespace
 			Game::Init();
 			SpellMonitor::Register();
 			break;
+		case SKSE::MessagingInterface::kPostLoadGame:
+		case SKSE::MessagingInterface::kNewGame:
+			Hud::OnGameLoaded();
+			break;
 		case SKSE::MessagingInterface::kSaveGame:
 			Hud::FlushSettings();  // a HUD change still waiting for its short delay is written now, so a quick exit loses nothing
 			break;
@@ -133,9 +141,9 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
 	SKSE::Init(a_skse);
 	SetupLog();
 	#ifdef FROSTFALL_ESL
-	SKSE::log::info("Frostfall.dll 4.5.0 (ESL build), game {}", REL::Module::get().version().string());
+	SKSE::log::info("Frostfall.dll 4.5.1 (ESL build), game {}", REL::Module::get().version().string());
 #else
-	SKSE::log::info("Frostfall.dll 4.5.0, game {}", REL::Module::get().version().string());
+	SKSE::log::info("Frostfall.dll 4.5.1, game {}", REL::Module::get().version().string());
 #endif
 	Settings::Get().Load();
 	SKSE::GetPapyrusInterface()->Register(RegisterPapyrus);

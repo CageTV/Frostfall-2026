@@ -13,6 +13,7 @@
 #include "McmTable.h"
 
 #include "SKSEMenuFramework.h"
+#include "LangUi.h"
 
 namespace NativeMcm
 {
@@ -171,7 +172,7 @@ namespace NativeMcm
 			if (a_e.tip && a_e.tip[0] && IsItemHovered()) {
 				BeginTooltip();
 				PushTextWrapPos(420.0f);
-				TextUnformatted(a_e.tip);
+				TextUnformatted(Lang::T(a_e.tip));
 				PopTextWrapPos();
 				EndTooltip();
 			}
@@ -191,7 +192,7 @@ namespace NativeMcm
 			switch (a_e.kind) {
 			case mcm::Kind::Header:
 				Spacing();
-				SeparatorText(a_e.label);
+				SeparatorText(Lang::T(a_e.label));
 				break;
 			case mcm::Kind::Column:
 				Spacing();
@@ -212,7 +213,7 @@ namespace NativeMcm
 							BeginDisabled();
 						}
 					}
-					if (Checkbox(a_e.label, &on) && !forced) {
+					if (Checkbox(Lang::T(a_e.label), &on) && !forced) {
 						Changed(a_e, g, on ? 2.0f : 1.0f);
 					}
 					if (forced) {
@@ -224,7 +225,7 @@ namespace NativeMcm
 			case mcm::Kind::Slider:
 				if (auto* g = Global(a_e.formId)) {
 					float v = g->value;
-					if (SliderFloat(a_e.label, &v, a_e.min, a_e.max, a_e.format)) {
+					if (SliderFloat(Lang::T(a_e.label), &v, a_e.min, a_e.max, a_e.format)) {
 						if (a_e.step > 0.0f) {
 							v = a_e.min + std::round((v - a_e.min) / a_e.step) * a_e.step;
 						}
@@ -245,7 +246,7 @@ namespace NativeMcm
 						QueueProfile(a_e.profileKey, static_cast<float>(picked), false);
 					}
 					if (Hotkeys::CapturingSlot() == slot) {
-						if (Button("Press a key...  (Esc cancels, Delete clears)")) {
+						if (Button(Lang::T("Press a key...  (Esc cancels, Delete clears)"))) {
 							Hotkeys::CancelCapture();
 						}
 					} else {
@@ -255,14 +256,14 @@ namespace NativeMcm
 						}
 					}
 					SameLine();
-					Text("%s", a_e.label);
+					Text("%s", Lang::T(a_e.label));
 					Tip(a_e);
 				}
 				break;
 			case mcm::Kind::Menu:
 				if (auto* g = Global(a_e.formId)) {
 					int index = std::clamp(static_cast<int>(g->value) - a_e.menuBase, 0, std::max(0, a_e.optionCount - 1));
-					if (Combo(a_e.label, &index, a_e.options, a_e.optionCount)) {
+					if (Lang::ComboT(Lang::T(a_e.label), &index, a_e.options, a_e.optionCount)) {
 						Changed(a_e, g, static_cast<float>(index + a_e.menuBase));
 					}
 					Tip(a_e);
@@ -279,16 +280,16 @@ namespace NativeMcm
 		bool UsablePage()
 		{
 			if (!Game::Ready() || !Global(mcm::kFrostSettingAutoSaveLoad)) {
-				TextDisabled("Frostfall.esp is not loaded.");
+				TextDisabled(Lang::T("Frostfall.esp is not loaded."));
 				return false;
 			}
 			if (!Game::IsRunning()) {
-				TextDisabled("Frostfall is not running. Start it on the Overview page to change these settings.");
+				TextDisabled(Lang::T("Frostfall is not running. Start it on the Overview page to change these settings."));
 				return false;
 			}
 			auto* init = Global(mcm::kFrostDatastoreInitialized);
 			if (init && static_cast<int>(init->value) != 2) {
-				TextDisabled("Frostfall is still starting up. Close the menu and wait a moment.");
+				TextDisabled(Lang::T("Frostfall is still starting up. Close the menu and wait a moment."));
 				return false;
 			}
 			return true;
@@ -306,7 +307,7 @@ namespace NativeMcm
 		}
 		if (std::string_view(page.title) == "Gameplay") {
 			Spacing();
-			TextWrapped("Click the hotkey button, then press the key. Escape cancels, Delete clears it (the Weathersense power is then back in your spell list).");
+			TextWrapped(Lang::T("Click the hotkey button, then press the key. Escape cancels, Delete clears it (the Weathersense power is then back in your spell list)."));
 		}
 	}
 
@@ -323,18 +324,18 @@ namespace NativeMcm
 			confirm = 0;
 		}
 		Spacing();
-		SeparatorText("Endurance Skill");
+		SeparatorText(Lang::T("Endurance Skill"));
 		if (confirm == 1) {
-			TextWrapped("Are you sure you want to refund all earned Endurance skill points so you can reallocate them?");
-			if (Button("Yes, respec my perks")) {
+			TextWrapped(Lang::T("Are you sure you want to refund all earned Endurance skill points so you can reallocate them?"));
+			if (Button(Lang::T("Yes, respec my perks"))) {
 				CallMenuScript("RefundEnduranceSkillPoints");
 				confirm = 0;
 			}
 			SameLine();
-			if (Button("Cancel##respec")) {
+			if (Button(Lang::T("Cancel##respec"))) {
 				confirm = 0;
 			}
-		} else if (Button("Respec Perks")) {
+		} else if (Button(Lang::T("Respec Perks"))) {
 			confirm = 1;
 			confirmTimer = 10.0f;
 		}
@@ -342,28 +343,28 @@ namespace NativeMcm
 		if (auto* g = Global(mcm::kEndurancePerkPointsTotal)) {
 			total = g->value;
 		}
-		TextWrapped("Restore Perk Progress: reclaim Endurance skill progress lost to a clean save or a mod uninstall. This replaces your current progress.");
+		TextWrapped(Lang::T("Restore Perk Progress: reclaim Endurance skill progress lost to a clean save or a mod uninstall. This replaces your current progress."));
 		restore = std::clamp(restore, 0.0f, std::max(total, 0.0f));
-		SliderFloat("Perks to restore", &restore, 0.0f, std::max(total, 1.0f), "%.0f");
+		SliderFloat(Lang::T("Perks to restore"), &restore, 0.0f, std::max(total, 1.0f), "%.0f");
 		if (confirm == 2) {
-			if (Button("Yes, restore these perk points")) {
+			if (Button(Lang::T("Yes, restore these perk points"))) {
 				CallMenuScript("NativeRestoreSkillPoints", static_cast<std::int32_t>(restore));
 				confirm = 0;
 			}
 			SameLine();
-			if (Button("Cancel##restore")) {
+			if (Button(Lang::T("Cancel##restore"))) {
 				confirm = 0;
 			}
-		} else if (Button("Restore perk progress")) {
+		} else if (Button(Lang::T("Restore perk progress"))) {
 			confirm = 2;
 			confirmTimer = 10.0f;
 		}
 
 		Spacing();
-		SeparatorText("Tutorials");
+		SeparatorText(Lang::T("Tutorials"));
 		if (confirm == 3) {
-			TextWrapped("Reset all tutorials?");
-			if (Button("Yes, reset them")) {
+			TextWrapped(Lang::T("Reset all tutorials?"));
+			if (Button(Lang::T("Yes, reset them"))) {
 				for (auto id : { mcm::kFrostHelpDoneExposure, mcm::kFrostHelpDoneWet, mcm::kFrostHelpDoneCold }) {
 					if (auto* g = Global(id)) {
 						g->value = 1.0f;
@@ -372,10 +373,10 @@ namespace NativeMcm
 				confirm = 0;
 			}
 			SameLine();
-			if (Button("Cancel##tutorials")) {
+			if (Button(Lang::T("Cancel##tutorials"))) {
 				confirm = 0;
 			}
-		} else if (Button("Reset Tutorials")) {
+		} else if (Button(Lang::T("Reset Tutorials"))) {
 			confirm = 3;
 			confirmTimer = 10.0f;
 		}
@@ -411,29 +412,29 @@ namespace NativeMcm
 			items[i] = names[i].c_str();
 		}
 
-		SeparatorText("Settings Profiles");
+		SeparatorText(Lang::T("Settings Profiles"));
 		const int activeIndex = std::clamp(static_cast<int>(current->value), 1, 10) - 1;
 		int       choice = activeIndex;
-		if (Combo("Current profile", &choice, items, 10) && choice != activeIndex) {
+		if (Lang::ComboT(Lang::T("Current profile"), &choice, items, 10) && choice != activeIndex) {
 			pendingSwitch = choice + 1;
 			confirmTimer = 10.0f;
 		}
 		if (pendingSwitch > 0) {
-			TextWrapped("Load the selected profile? Your current settings are replaced by that profile's.");
-			if (Button("Yes, load it")) {
+			TextWrapped(Lang::T("Load the selected profile? Your current settings are replaced by that profile's."));
+			if (Button(Lang::T("Yes, load it"))) {
 				FlushProfile();
 				CallMenuScript("SwitchToProfile", static_cast<std::int32_t>(pendingSwitch));
 				pendingSwitch = 0;
 			}
 			SameLine();
-			if (Button("Cancel##switch")) {
+			if (Button(Lang::T("Cancel##switch"))) {
 				pendingSwitch = 0;
 			}
 		}
 
 		Spacing();
 		bool automatic = static_cast<int>(autoSave->value) == 2;
-		if (Checkbox("Automatic profile save / load", &automatic)) {
+		if (Checkbox(Lang::T("Automatic profile save / load"), &automatic)) {
 			autoSave->value = automatic ? 2.0f : 1.0f;
 			JsonSetInt(std::string(kConfigPath) + "common", "auto_load", automatic ? 2 : 1);
 			JsonSave(std::string(kConfigPath) + "common");
@@ -441,18 +442,17 @@ namespace NativeMcm
 				CallMenuScript("SaveAllSettings", static_cast<std::int32_t>(current->value));  // write every setting to the profile now
 			}
 		}
-		TextWrapped(
-			"A profile stores all of Frostfall's settings in a file. With automatic save / load on, each change is saved to the current profile, and "
+		TextWrapped(Lang::T("A profile stores all of Frostfall's settings in a file. With automatic save / load on, each change is saved to the current profile, and "
 			"loading a game, switching characters or starting a new game picks the profile up again. There are 10 profile slots. The files are in "
 			"Data/SKSE/Plugins/FrostfallData/ (common.json and profile*.json); with Mod Organizer 2 they end up in your Overwrite folder. "
-			"The HUD bars' position and size (the HUD page) are saved separately, in Frostfall.dll's own settings, not in profiles.");
+			"The HUD bars' position and size (the HUD page) are saved separately, in Frostfall.dll's own settings, not in profiles."));
 
 		if (automatic) {
 			Spacing();
-			SeparatorText("This profile");
+			SeparatorText(Lang::T("This profile"));
 			InputText("##rename", renameBuffer, sizeof(renameBuffer));
 			SameLine();
-			if (Button("Rename profile")) {
+			if (Button(Lang::T("Rename profile"))) {
 				if (renameBuffer[0] != '\0') {
 					const std::string path = std::string(kConfigPath) + "profile" + std::to_string(static_cast<int>(current->value));
 					JsonSetString(path, "profile_name", renameBuffer);
@@ -462,8 +462,8 @@ namespace NativeMcm
 				}
 			}
 			if (askDefault) {
-				TextWrapped("Are you sure you want to restore all settings on your current profile to their default values?");
-				if (Button("Yes, restore the defaults")) {
+				TextWrapped(Lang::T("Are you sure you want to restore all settings on your current profile to their default values?"));
+				if (Button(Lang::T("Yes, restore the defaults"))) {
 					const auto profile = static_cast<std::int32_t>(current->value);
 					pendingInts.clear();
 					pendingFloats.clear();
@@ -472,10 +472,10 @@ namespace NativeMcm
 					askDefault = false;
 				}
 				SameLine();
-				if (Button("Cancel##default")) {
+				if (Button(Lang::T("Cancel##default"))) {
 					askDefault = false;
 				}
-			} else if (Button("Default current profile")) {
+			} else if (Button(Lang::T("Default current profile"))) {
 				askDefault = true;
 				confirmTimer = 10.0f;
 			}

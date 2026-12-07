@@ -235,12 +235,34 @@ function CheckInitialEquipment()
 	PlayerRef.EquipItem(_Frost_DummyShield, abSilent = true)
 	Utility.Wait(2.0)
 	_Frost_CheckInitialEquipment.SetValue(1)
+	; Unequip first: removing an equipped item alone can leave the dummy shield in the left hand (reported 2026-12-05).
+	PlayerRef.UnequipItem(_Frost_DummyCuirass, abSilent = true)
+	PlayerRef.UnequipItem(_Frost_DummyHelmet, abSilent = true)
+	PlayerRef.UnequipItem(_Frost_DummyGauntlets, abSilent = true)
+	PlayerRef.UnequipItem(_Frost_DummyBoots, abSilent = true)
+	PlayerRef.UnequipItem(_Frost_DummyShield, abSilent = true)
+	Utility.Wait(0.2)
 	PlayerRef.RemoveItem(_Frost_DummyCuirass, 1, true)
 	PlayerRef.RemoveItem(_Frost_DummyHelmet, 1, true)
 	PlayerRef.RemoveItem(_Frost_DummyGauntlets, 1, true)
 	PlayerRef.RemoveItem(_Frost_DummyBoots, 1, true)
 	PlayerRef.RemoveItem(_Frost_DummyShield, 1, true)
 	Utility.Wait(1.0)
+	; Safety net: if the dummy shield is still the equipped shield, force it out and remove it again.
+	int tries = 0
+	while PlayerRef.GetEquippedShield() == _Frost_DummyShield && tries < 3
+		debug.trace("[Frostfall] Dummy shield still equipped after removal, retry " + (tries + 1))
+		PlayerRef.UnequipItem(_Frost_DummyShield, abSilent = true)
+		Utility.Wait(0.3)
+		PlayerRef.RemoveItem(_Frost_DummyShield, 1, true)
+		Utility.Wait(0.3)
+		tries += 1
+	endWhile
+	if PlayerRef.GetEquippedShield() == _Frost_DummyShield
+		debug.trace("[Frostfall] WARNING: dummy shield could not be cleared after " + tries + " retries.")
+	else
+		debug.trace("[Frostfall] Initial equipment check done, dummy shield cleared (retries: " + tries + ").")
+	endif
 	_Frost_ClothingSystem Clothing = GetClothingSystem()
 	if Clothing.initial_body
 		PlayerRef.EquipItem(Clothing.initial_body, abSilent = true)

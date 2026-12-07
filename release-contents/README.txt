@@ -1,5 +1,5 @@
 FROSTFALL 2026 — Hypothermia, Camping, Survival
-Version 4.3.0, an update layer for Chesko's Frostfall
+Version 4.5.1, an update layer for Chesko's Frostfall
 Updated for Skyrim Special Edition / Anniversary Edition (1.6.x)
 ==================================================================
 
@@ -71,6 +71,17 @@ WHAT'S NEW
   Every option, default, hover text and profile key is Frostfall's own; profiles are still saved to Data/SKSE/Plugins/FrostfallData, so your
   existing profiles keep working. Only the Equipment page (the per-armor warmth and coverage editor) stays in the SkyUI Mod Configuration
   Menu. The old SkyUI meter-position page is gone: the HUD page replaces it.
+- Original SkyUI meters, if you prefer them: on the HUD page choose "Original SkyUI meters" instead of the Frostfall bars. Set their
+  display (off / always / contextual), position, size, rotation, opacity, colour and fill direction, or drag them with the mouse.
+- Bar skins (HUD page > Skin): four are included (Frosted Glass, Segments, Ember, Slim and Framed). A skin sets the colours, frame,
+  shape and icons of the bars, can offer a layout, and can restyle the original meters. Make your own by copying a folder in
+  Data/Interface/frostfall/Skins and editing its skin.ini.
+- Named HUD presets (HUD page > Presets): save your whole HUD setup under a name, load or delete it later, and choose one to load
+  automatically whenever a game is loaded. Presets work across characters and new games.
+- Menu language: the settings pages follow the game's language. Nine translations are optional in the installer (German, French,
+  Spanish, Italian, Polish, Russian, Czech, Japanese, Simplified Chinese); they are machine translations and need review by native
+  speakers. Overview page > Language picks another one, or "Automatic". Russian, Japanese, Chinese, Polish and Czech need the matching
+  font switched on in SKSEMenuFramework.ini, under [Fonts].
 
 
 WHAT'S FIXED
@@ -92,6 +103,8 @@ WHAT'S FIXED
   needed. Saves made with the old script are upgraded on load (an old Papyrus Extender registration is removed once).
 - Chesko's post-release script fixes (previously only available through the Unofficial SSE Update) are included.
 - Embers XD fires now warm you and your followers (Frostfall_Embers_FLM.ini, via FormList Manipulator).
+- The dummy shield Frostfall equips for its start-up armour check could stay in your left hand. The dummy gear is now unequipped
+  first, then removed.
 
 
 SKYUI ITEM-CARD DISPLAY (NOT INCLUDED)

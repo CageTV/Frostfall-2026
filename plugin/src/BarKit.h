@@ -30,18 +30,56 @@ namespace BarKit
 		bool  flip = false;
 	};
 
-	// One flat bar: dark track, fill from its origin end, slightly lighter at the far end of the fill. No border.
-	inline void DrawBar(ImDrawList* a_dl, const Bar& a_b, float a_fill, Rgb a_color, float a_alpha)
+	// How a bar looks apart from its colour (a skin sets it). The defaults are the plain look: dark track, no frame, soft gradient.
+	struct Style
+	{
+		Rgb   track{ 10, 12, 16 };
+		float trackAlpha = 0.55f;
+		bool  frame = false;
+		Rgb   frameColour{ 200, 205, 215 };
+		float frameAlpha = 0.85f;
+		float frameThickness = 1.0f;  // pixels at 1080p
+		float rounding = -1.0f;       // pixels at 1080p; negative = automatic
+		float gradient = 35.0f;       // how much lighter the far end of the fill is (0 = a flat fill)
+		int   segments = 0;           // 0 = a smooth fill; n > 1 = the bar is cut into n pieces
+		float k = 1.0f;               // pixel scale the sizes above are multiplied with
+	};
+
+	// Segment gaps and the frame, drawn over the fill.
+	inline void DrawBarOverlay(ImDrawList* a_dl, const Bar& a_b, float a_alpha, const Style& a_st, float a_rounding)
+	{
+		if (a_st.segments > 1) {
+			const float length = a_b.horizontal ? a_b.w : a_b.h;
+			const float gap = std::max(1.0f, 1.5f * a_st.k);
+			for (int i = 1; i < a_st.segments; ++i) {
+				const float at = length * static_cast<float>(i) / static_cast<float>(a_st.segments);
+				const ImU32 c = Col(a_st.track.r, a_st.track.g, a_st.track.b, std::min(1.0f, a_st.trackAlpha + 0.35f) * a_alpha);
+				if (a_b.horizontal) {
+					ImDrawListManager::AddRectFilled(a_dl, ImVec2(a_b.x + at - gap * 0.5f, a_b.y), ImVec2(a_b.x + at + gap * 0.5f, a_b.y + a_b.h), c, 0.0f, 0);
+				} else {
+					ImDrawListManager::AddRectFilled(a_dl, ImVec2(a_b.x, a_b.y + at - gap * 0.5f), ImVec2(a_b.x + a_b.w, a_b.y + at + gap * 0.5f), c, 0.0f, 0);
+				}
+			}
+		}
+		if (a_st.frame) {
+			ImDrawListManager::AddRect(a_dl, ImVec2(a_b.x, a_b.y), ImVec2(a_b.x + a_b.w, a_b.y + a_b.h), Col(a_st.frameColour.r, a_st.frameColour.g, a_st.frameColour.b, a_st.frameAlpha * a_alpha),
+				a_rounding, 0, std::max(1.0f, a_st.frameThickness * a_st.k));
+		}
+	}
+
+	// One flat bar: dark track, fill from its origin end, slightly lighter at the far end of the fill, optionally framed or cut into segments.
+	inline void DrawBar(ImDrawList* a_dl, const Bar& a_b, float a_fill, Rgb a_color, float a_alpha, const Style& a_st = {})
 	{
 		const float thin = a_b.horizontal ? a_b.h : a_b.w;
-		const float rounding = std::min(thin * 0.35f, 4.0f);
-		ImDrawListManager::AddRectFilled(a_dl, ImVec2(a_b.x, a_b.y), ImVec2(a_b.x + a_b.w, a_b.y + a_b.h), Col(10, 12, 16, 0.55f * a_alpha), rounding, 0);
+		const float rounding = a_st.rounding >= 0.0f ? a_st.rounding * a_st.k : std::min(thin * 0.35f, 4.0f);
+		ImDrawListManager::AddRectFilled(a_dl, ImVec2(a_b.x, a_b.y), ImVec2(a_b.x + a_b.w, a_b.y + a_b.h), Col(a_st.track.r, a_st.track.g, a_st.track.b, a_st.trackAlpha * a_alpha), rounding, 0);
 		const float length = a_b.horizontal ? a_b.w : a_b.h;
 		const float fl = length * std::clamp(a_fill, 0.0f, 1.0f);
 		if (fl < 0.5f) {
+			DrawBarOverlay(a_dl, a_b, a_alpha, a_st, rounding);
 			return;
 		}
-		const ImU32 cFar = Col(a_color.r + 35, a_color.g + 35, a_color.b + 35, 0.95f * a_alpha);
+		const ImU32 cFar = Col(a_color.r + a_st.gradient, a_color.g + a_st.gradient, a_color.b + a_st.gradient, 0.95f * a_alpha);
 		const ImU32 cNear = Col(a_color.r * 0.8f, a_color.g * 0.8f, a_color.b * 0.8f, 0.95f * a_alpha);
 		if (!a_b.horizontal) {
 			if (!a_b.flip) {  // from the bottom, lighter at the top
@@ -56,28 +94,29 @@ namespace BarKit
 				ImDrawListManager::AddRectFilledMultiColor(a_dl, ImVec2(a_b.x + a_b.w - fl, a_b.y), ImVec2(a_b.x + a_b.w, a_b.y + a_b.h), cFar, cNear, cNear, cFar);
 			}
 		}
+		DrawBarOverlay(a_dl, a_b, a_alpha, a_st, rounding);
 	}
 
 	// A white glyph (transparent PNG) with a soft shadow, tinted here. a_x, a_y: the icon's top-left corner.
-	inline void DrawIcon(ImDrawList* a_dl, ImTextureID a_tex, float a_x, float a_y, float a_size, float a_alpha)
+	inline void DrawIcon(ImDrawList* a_dl, ImTextureID a_tex, float a_x, float a_y, float a_size, float a_alpha, Rgb a_tint = { 225, 232, 240 })
 	{
 		if (!a_tex) {
 			return;
 		}
 		ImDrawListManager::AddImage(a_dl, a_tex, ImVec2(a_x + 1.0f, a_y + 1.0f), ImVec2(a_x + a_size + 1.0f, a_y + a_size + 1.0f), ImVec2(0, 0), ImVec2(1, 1),
 			Col(0, 0, 0, 0.55f * a_alpha));
-		ImDrawListManager::AddImage(a_dl, a_tex, ImVec2(a_x, a_y), ImVec2(a_x + a_size, a_y + a_size), ImVec2(0, 0), ImVec2(1, 1), Col(225, 232, 240, 0.9f * a_alpha));
+		ImDrawListManager::AddImage(a_dl, a_tex, ImVec2(a_x, a_y), ImVec2(a_x + a_size, a_y + a_size), ImVec2(0, 0), ImVec2(1, 1), Col(a_tint.r, a_tint.g, a_tint.b, 0.9f * a_alpha));
 	}
 
 	// The icon sits at the end the bar fills from: under a standing bar (above it when flipped), left of a flat one (right of it when flipped).
-	inline void DrawIconFor(ImDrawList* a_dl, ImTextureID a_tex, const Bar& a_b, float a_k, float a_alpha)
+	inline void DrawIconFor(ImDrawList* a_dl, ImTextureID a_tex, const Bar& a_b, float a_k, float a_alpha, Rgb a_tint = { 225, 232, 240 })
 	{
 		const float size = 14.0f * a_k;
 		const float pad = 5.0f * a_k;
 		if (!a_b.horizontal) {
-			DrawIcon(a_dl, a_tex, a_b.x + a_b.w * 0.5f - size * 0.5f, a_b.flip ? a_b.y - pad - size : a_b.y + a_b.h + pad, size, a_alpha);
+			DrawIcon(a_dl, a_tex, a_b.x + a_b.w * 0.5f - size * 0.5f, a_b.flip ? a_b.y - pad - size : a_b.y + a_b.h + pad, size, a_alpha, a_tint);
 		} else {
-			DrawIcon(a_dl, a_tex, a_b.flip ? a_b.x + a_b.w + pad : a_b.x - pad - size, a_b.y + a_b.h * 0.5f - size * 0.5f, size, a_alpha);
+			DrawIcon(a_dl, a_tex, a_b.flip ? a_b.x + a_b.w + pad : a_b.x - pad - size, a_b.y + a_b.h * 0.5f - size * 0.5f, size, a_alpha, a_tint);
 		}
 	}
 

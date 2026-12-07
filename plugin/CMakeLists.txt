@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 # Frostfall.dll — the SKSE plugin behind Frostfall's HUD bars, start-up logo and SKSE Menu Framework page.
-project(Frostfall VERSION 4.5.0 LANGUAGES CXX)
+project(Frostfall VERSION 4.5.1 LANGUAGES CXX)
 
 find_package(CommonLibSSE CONFIG REQUIRED)
 
@@ -13,8 +13,9 @@ add_commonlibsse_plugin(${PROJECT_NAME} NAME "Frostfall" AUTHOR "CageTV" SOURCES
     src/Settings.cpp
     src/Game.cpp
     src/Hud.cpp
+    src/OldMeters.cpp
     src/ItemCard.cpp
-    src/Menu.cpp
+    src/Menu.cpp src/Lang.cpp
     src/NativeMcm.cpp
     src/Hotkeys.cpp
     src/SpellMonitor.cpp

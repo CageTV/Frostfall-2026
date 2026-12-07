@@ -80,12 +80,13 @@ def build(title, reg_zip, esl_zip, version, reg_desc, esl_desc, readme_intro, es
             f'''      <pattern><dependencies operator="And"><flagDependency flag="build" value="{b}"/><flagDependency flag="dll" value="{d}"/></dependencies><files><folder source="dll-{d}-{b}" destination=""/></files></pattern>
 '''
             for d in ("new", "older") for b in ("regular", "esl"))
+    license_file = (f'    <file source="LICENSE.txt" destination="{escape(title)} LICENSE.txt"/>' + chr(10)) if with_dlls else ""
     config = f"""<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
   <moduleName>{escape(title)}</moduleName>
   <requiredInstallFiles>
     <folder source="common" destination=""/>
     <file source="README.txt" destination="{escape(title)} README.txt"/>
-  </requiredInstallFiles>
+{license_file}  </requiredInstallFiles>
   <installSteps order="Explicit">
     <installStep name="Build">
       <optionalFileGroups>
@@ -114,6 +115,31 @@ def build(title, reg_zip, esl_zip, version, reg_desc, esl_desc, readme_intro, es
   </conditionalFileInstalls>
 </config>
 """
+    langs = []
+    if with_dlls:
+        # Community translations: lang-src/community/<language>.json, each an optional "Menu language" choice (machine translations: say so)
+        comm = os.path.join(HERE, "lang-src", "community")
+        langs = sorted(f[:-5] for f in os.listdir(comm) if f.endswith(".json")) if os.path.isdir(comm) else []
+        if langs:
+            plugins = "".join(
+                f'''
+            <plugin name="{l.capitalize()}">
+              <description>Menu translation ({l}), machine-made and not yet reviewed by a native speaker. The menu follows the language the game runs in. Needs the {l} font switched on in SKSEMenuFramework.ini, under [Fonts].</description>
+              <files><folder source="lang-{l}" destination="" priority="0"/></files>
+              <typeDescriptor><type name="Optional"/></typeDescriptor>
+            </plugin>''' for l in langs)
+            step = f'''
+    <installStep name="Menu language">
+      <optionalFileGroups order="Explicit">
+        <group name="Menu language (optional)" type="SelectAny">
+          <plugins order="Explicit">{plugins}
+          </plugins>
+        </group>
+      </optionalFileGroups>
+    </installStep>
+  '''
+            assert config.count("</installSteps>") == 1
+            config = config.replace("</installSteps>", step + "</installSteps>")
     info = (f"<fomod><Name>{escape(title)}</Name><Author>CageTV (Frostfall by Chesko)</Author><Version>{version}</Version>"
             "<Website>https://github.com/CageTV/Frostfall-2026</Website>"
             f"<Description>{escape(title)}, regular and ESL, in one installer.</Description></fomod>\n")
@@ -132,15 +158,17 @@ def build(title, reg_zip, esl_zip, version, reg_desc, esl_desc, readme_intro, es
             z.writestr("regular/" + n, reg.read(n))
             z.writestr("esl/" + n, esl.read(n))
         if with_dlls:
-            z.write(os.path.join(HERE, "LICENSE.txt"), "common/LICENSE.txt")
+            z.write(os.path.join(HERE, "LICENSE.txt"), "LICENSE.txt")
             for (d, b), path in DLLS.items():
                 z.write(path, f"dll-{d}-{b}/{DLL_NAME}")
+            for l in langs:
+                z.write(os.path.join(HERE, "lang-src", "community", l + ".json"), f"lang-{l}/SKSE/Plugins/Frostfall/lang/{l}.json")
     chk = zipfile.ZipFile(out)
     for name, src in (("regular", reg), ("esl", esl)):
         got = {n[7:]: chk.read(n) for n in chk.namelist() if n.startswith("common/")}
         got.update({n[len(name) + 1:]: chk.read(n) for n in chk.namelist() if n.startswith(name + "/")})
         if with_dlls:
-            got.pop("LICENSE.txt")
+            got.pop("LICENSE.txt", None)
         assert got == {n: src.read(n) for n in A}, name
     print(f"{out}: {len(same)} shared + {len(diff)} per-build; both builds byte-identical to the published zips; {os.path.getsize(out) // 1024} KB")
 
@@ -162,4 +190,4 @@ mv = sys.argv[1]
 build("Frostfall 2026", f"Frostfall.2026.{mv}.zip", f"Frostfall.2026.{mv}.ESL.zip", mv,
       "The normal build: Frostfall.esp as a regular plugin with the original FormIDs. Works with existing saves and with patches made for Frostfall.",
       "Frostfall.esp as a light (ESL) plugin with renumbered records. New game only, and only with the ESL build of Campfire 2026. Never mix it with the regular build.",
-      "One installer for both builds: it asks Regular or ESL, then which Frostfall.dll (new: Skyrim 1.6.1170 and newer; older: Skyrim VR or 1.6.1130 and older; both work on 1.6.1170). The README below has both builds' texts; read the one you pick.", esl_main_fix, with_dlls=True)
+      "One installer for both builds: it asks Regular or ESL, then which Frostfall.dll (new: Skyrim 1.6.1170 and newer; older: Skyrim VR or 1.6.1130 and older; both work on 1.6.1170), then an optional menu language. The README below has both builds' texts; read the one you pick.", esl_main_fix, with_dlls=True)

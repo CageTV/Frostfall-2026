@@ -10,6 +10,15 @@
 // temperature, warmth + coverage) and the start-up logo that fades in and out when Frostfall starts.
 namespace Hud
 {
+	// Bumped when the player presses Refresh on the HUD page: skins and their icons are read again.
+	unsigned& SkinGeneration();
+
+	// Applies the HUD preset that was just loaded (meters, display mode, skin).
+	void ApplyPreset();
+
+	// The game was loaded (or a new one started): the automatic preset, if any, is loaded again and the original meters re-applied.
+	void OnGameLoaded();
+
 	void __stdcall Render();
 
 	void ShowStartupLogo();

@@ -7,6 +7,7 @@
 #include "PCH.h"
 #include "Game.h"
 #include "GameIds.h"
+#include "OldMeters.h"
 #include "Settings.h"
 
 namespace Game
@@ -59,6 +60,7 @@ namespace Game
 		g.meterMode = Lookup(ids::Frost_Setting_MeterDisplayMode, "_Frost_Setting_MeterDisplayMode");
 		ready = g.running && g.exposure && g.wetness && g.tempLevel && g.warmth && g.coverage;
 		SKSE::log::info("Frostfall globals {}", ready ? "found" : "MISSING - is Frostfall.esp enabled?");
+		OldMeters::Init();
 		return ready;
 	}
 
