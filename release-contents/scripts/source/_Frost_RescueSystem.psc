@@ -234,8 +234,18 @@ int function GetNearerIndex(float firstX, float firstY, float firstZ, float seco
 	endif
 endFunction
 
+; Improved Camera SE (2.0) drives the camera itself; forcing first person under it makes the camera switch fight with it.
+bool function ImprovedCameraPresent()
+	return SKSE.GetPluginVersion("ImprovedCameraSE") > 0 || SKSE.GetPluginVersion("Improved Camera SE") > 0
+endFunction
+
 function RescueStart(bool bInWater = false)
-	Game.ForceFirstPerson()
+	if ImprovedCameraPresent()
+		debug.trace("[Frostfall] Rescue: Improved Camera SE detected, leaving the camera alone (camera state " + Game.GetCameraState() + ")")
+	else
+		debug.trace("[Frostfall] Rescue: forcing first person (camera state " + Game.GetCameraState() + ", Improved Camera SE not detected)")
+		Game.ForceFirstPerson()
+	endif
 	Game.DisablePlayerControls(true,true,true,true,true,true)
 	Utility.Wait(0.2)
 	
@@ -276,6 +286,7 @@ function RescueEnd()
 	PlayerRef.PlayIdle(Idle_1stPersonWoozyGetUpFromBed)
 	Wait(1)
 	Game.EnablePlayerControls()
+	debug.trace("[Frostfall] Rescue: finished (camera state " + Game.GetCameraState() + ")")
 	GetExposureSystem().GetFrostbite(true)
 endFunction
 
