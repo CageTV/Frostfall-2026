@@ -8,6 +8,7 @@
 #include "Hud.h"
 #include "Game.h"
 #include "ItemCard.h"
+#include "IHudLink.h"
 #include "OldMeters.h"
 #include "Settings.h"
 
@@ -177,7 +178,7 @@ namespace Hud
 				target = (recent < s.contextualSeconds || uncomfortable) ? 1.0f : 0.0f;
 			}
 			groupAlpha += (target - groupAlpha) * std::min(1.0f, a_dt * 3.0f);
-			const float alpha = groupAlpha * s.opacity;
+			const float alpha = groupAlpha * s.opacity * (a_preview ? 1.0f : IHudLink::Alpha("frostfall"));
 			if (alpha < 0.01f) {
 				return;
 			}
